@@ -5,6 +5,7 @@ import time
 from fakes import PWM, WLAN, Ntp, Pin, Web
 
 import board
+import details_page
 import hwtest
 import store
 import weather
@@ -16,7 +17,9 @@ def forecast(date, code, low, high, rain, snow=0):
     return {"date": date, "day": {
         "mintemp_c": low, "maxtemp_c": high, "mintemp_f": low * 1.8 + 32,
         "maxtemp_f": high * 1.8 + 32, "daily_chance_of_rain": rain,
-        "daily_chance_of_snow": snow, "condition": {"code": code}}}
+        "daily_chance_of_snow": snow, "condition": {"code": code},
+        "totalprecip_mm": 12.35, "totalprecip_in": 0.49},
+        "astro": {"sunrise": "08:05 AM", "sunset": "04:21 PM"}}
 
 
 DAYS = [forecast("2026-12-26", 1000, 2.9, 8.3, 27),
@@ -29,6 +32,9 @@ def reply(code=1003, text="Partly cloudy", is_day=1, local="2026-07-01 9:05",
     return {"location": {"localtime": local, "localtime_epoch": epoch},
             "forecast": {"forecastday": DAYS},
             "current": {"temp_c": temp, "temp_f": 70.5, "is_day": is_day,
+                        "feelslike_c": -11.6, "feelslike_f": 11.1,
+                        "humidity": 100, "wind_kph": 104.4, "wind_mph": 64.9,
+                        "wind_dir": "WSW",
                         "condition": {"code": code, "text": text}}}
 
 
@@ -64,6 +70,20 @@ for text, offset in (("2026-07-01 9:05", 7200), ("2026-07-01 12:35", 19800),
             "localtime": text,
             "localtime_epoch": time.mktime((2026, 7, 1, 7, 5, seconds, 0, 0))})
         assert got == offset, (text, seconds, got)
+
+assert [weather.clock_24h(t) for t in (
+    "12:07 AM", "08:05 AM", "12:30 PM", "04:21 PM", "No sunrise")] == [
+    "00:07", "08:05", "12:30", "16:21", "--:--"]
+
+# --- The longest realistic values fit their 110-pixel cell
+value = details_page.Glyphs("value.bin")
+for units, amount, text in (("C", 0, "0.0 mm"), ("C", 9.94, "9.9 mm"),
+                            ("C", 9.96, "10 mm"), ("C", 188.8, "189 mm"),
+                            ("F", 8.88, "8.88 in")):
+    got = details_page.rain_text({"rain": {units: amount}}, units)
+    assert got == text, got
+    assert value.width(got) <= 110, got
+assert value.width("188 km/h") <= 110
 
 # --- Every known condition has a drawable icon
 icons = weather.load_icons()
@@ -141,8 +161,8 @@ app.step()
 assert app.drawn[4] is None
 
 # --- Pages: left and right go round, pressing the joystick goes back
-for key, page in (("right", 1), ("right", 0), ("left", 1), ("press", 0),
-                  ("press", 0)):
+for key, page in (("right", 1), ("right", 2), ("right", 0), ("left", 2),
+                  ("press", 0), ("press", 0)):
     press(key)
     app.step()
     assert app.page == app.drawn[0] == page, key
@@ -187,6 +207,9 @@ picture("forecast", NOW, reply(), page=1)
 picture("test_forecast_old", (2026, 12, 27, 0, 3, 0, 6, 361), reply(), True,
         "No Wi-Fi", 1, "F")
 picture("test_forecast_none", None, None, status="API key?", page=1)
+picture("details", NOW, reply(), page=2)
+picture("test_details_old", NOW, reply(), True, "No Wi-Fi", 2, "F")
+picture("test_details_none", None, None, status="No Wi-Fi", page=2)
 picture("clock_rain", NOW, reply(1183, "Light rain", temp=6.2))
 
 
