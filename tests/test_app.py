@@ -11,6 +11,7 @@ import store
 import weather
 from clock_page import date_text
 from main import WIFI_RETRY, App
+from settings_page import is_night
 
 
 def forecast(date, code, low, high, rain, snow=0):
@@ -161,7 +162,8 @@ app.step()
 assert app.drawn[4] is None
 
 # --- Pages: left and right go round, pressing the joystick goes back
-for key, page in (("right", 1), ("right", 2), ("right", 0), ("left", 2),
+for key, page in (("right", 1), ("right", 2), ("right", 3), ("right", 0),
+                  ("left", 3), ("left", 2),
                   ("press", 0), ("press", 0)):
     press(key)
     app.step()
@@ -184,6 +186,92 @@ app.step()
 app.step()
 assert app.drawn[4] == "API key?"
 Web.status = 200
+
+Web.data = reply()
+press("A")
+app.step()
+
+# --- Night hours, also across midnight
+hours = [h for h in range(24) if is_night(h, 22, 7)]
+assert hours == [0, 1, 2, 3, 4, 5, 6, 22, 23]
+assert [h for h in range(24) if is_night(h, 1, 4)] == [1, 2, 3]
+assert not any(is_night(h, 5, 5) for h in range(24))
+
+
+# --- Settings page
+def keys(*names):
+    for name in names:
+        press(name)
+        app.step()
+
+
+def lit(percent):
+    return PWM.duty == 65535 * percent * percent // 10000
+
+
+hour = 12
+app.local_time = lambda: (2026, 12, 26, hour, 4, 0, 5, 360)
+state = app.state
+state["brightness"] = 50
+keys("press", "left")
+assert app.pages[app.page] is app.settings and lit(50)
+assert app.settings.signal == "Strong"
+keys("press", "up")
+assert state["brightness"] == 60 and lit(60)
+save(app, "settings_edit")
+keys("press", "down", "press", "right")  # at night: screen off
+assert state["night"] == 0 and lit(10), "readable while choosing"
+keys("up", "up")
+assert state["night"] == 20 and lit(20), "preview by day"
+keys("press")
+assert lit(60)
+keys("down", "press", "down", "press")
+assert state["night_from"] == 21
+keys("down", "press", "up", "press")
+assert state["night_to"] == 8
+keys("down", "press", "up", "press")
+assert state["units"] == "F"
+keys("up", "up", "up")
+save(app, "settings")
+app._uptime_ms += 6000
+app.step()
+assert store.load() == state
+keys("right")  # not changing anything: left and right turn the page
+assert app.page == 0 and app.drawn[5] == "F"
+
+# --- Night dimming
+hour = 21
+app.step()
+assert lit(20)
+keys("up")
+assert state["night"] == 30 and state["brightness"] == 60 and lit(30)
+hour = 8
+app.step()
+assert lit(60)
+state["night"] = 0
+hour = 23
+app._uptime_ms += 31000
+app.step()
+assert PWM.duty == 0
+keys("right")  # wakes the screen, and only that
+assert app.page == 0 and lit(10)
+keys("right")
+assert app.page == 1
+app._uptime_ms += 31000
+app.step()
+assert PWM.duty == 0
+keys("press", "press", "B")
+assert app.page == 0 and PWM.duty == 0
+hour = 9
+app.step()
+assert PWM.duty == 0, "B keeps it off by day too"
+keys("up")
+assert lit(60)
+
+# --- Settings saved by the previous version still load
+with open("state.json", "w") as f:
+    f.write('{"brightness": 40, "offset": 3600}')
+assert store.load()["night"] == -1 and store.load()["brightness"] == 40
 
 # --- A damaged settings file is ignored
 with open("state.json", "w") as f:
