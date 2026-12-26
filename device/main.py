@@ -8,7 +8,8 @@ import ntptime
 
 import store
 import weather
-from clock_page import ClockPage
+from clock_page import UPDATING, ClockPage
+from forecast_page import ForecastPage
 from inputs import Inputs
 from lcd import LCD
 
@@ -26,7 +27,9 @@ class App:
         self.units = getattr(secrets, "UNITS", "C")
         self.state = store.load()
         self.lcd = LCD()
-        self.page = ClockPage()
+        clock = ClockPage()
+        self.pages = (clock, ForecastPage(clock.small, clock.icons))
+        self.page = 0
         self.inputs = Inputs()
         self.icons = weather.load_icons()
         self.wlan = network.WLAN(network.STA_IF)
@@ -35,6 +38,7 @@ class App:
         self.weather = None
         self.weather_error = None
         self.weather_at = 0
+        self.refreshing = False  # A was pressed
         self.synced = False
         self.drawn = None
         # Times below are seconds since power-on, not clock time.
@@ -56,6 +60,12 @@ class App:
             self.screen_on = False
         elif key == "A":
             self.next_weather = 0
+            self.refreshing = True
+        elif key == "press":
+            self.page = 0
+        elif key in ("left", "right"):
+            step = 1 if key == "right" else -1
+            self.page = (self.page + step) % len(self.pages)
         elif key in ("up", "down"):
             step = 10 if key == "up" else -10
             level = self.state["brightness"] + step
@@ -93,6 +103,7 @@ class App:
             self.next_time = self.uptime() + RETRY
 
     def update_weather(self):
+        self.refreshing = False
         s = self.secrets
         try:
             self.weather = weather.fetch(s.WEATHER_API_KEY, s.WEATHER_API_LAT,
@@ -116,11 +127,15 @@ class App:
         if self.synced:
             now = time.gmtime(time.time() + self.state["offset"])
         stale = self.uptime() - self.weather_at > WEATHER_STALE
-        status = self.weather_error if online else "No Wi-Fi"
-        view = (now and now[:5], self.weather_at, stale, status)
+        status = self.weather_error
+        if not online:
+            status = "No Wi-Fi"
+        elif self.refreshing:
+            status = UPDATING
+        view = (self.page, now and now[:5], self.weather_at, stale, status)
         if view != self.drawn:
-            self.page.draw(self.lcd, now, self.weather, self.units,
-                           stale, status)
+            self.pages[self.page].draw(self.lcd, now, self.weather,
+                                       self.units, stale, status)
             self.lcd.show()
             self.drawn = view
 

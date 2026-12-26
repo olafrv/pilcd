@@ -12,9 +12,22 @@ from clock_page import date_text
 from main import WIFI_RETRY, App
 
 
+def forecast(date, code, low, high, rain, snow=0):
+    return {"date": date, "day": {
+        "mintemp_c": low, "maxtemp_c": high, "mintemp_f": low * 1.8 + 32,
+        "maxtemp_f": high * 1.8 + 32, "daily_chance_of_rain": rain,
+        "daily_chance_of_snow": snow, "condition": {"code": code}}}
+
+
+DAYS = [forecast("2026-12-26", 1000, 2.9, 8.3, 27),
+        forecast("2026-12-27", 1183, -1.2, 4.6, 85),
+        forecast("2026-12-28", 1213, -15.4, -10.6, 10, 100)]
+
+
 def reply(code=1003, text="Partly cloudy", is_day=1, local="2026-07-01 9:05",
           epoch=1782889532, temp=21.4):
     return {"location": {"localtime": local, "localtime_epoch": epoch},
+            "forecast": {"forecastday": DAYS},
             "current": {"temp_c": temp, "temp_f": 70.5, "is_day": is_day,
                         "condition": {"code": code, "text": text}}}
 
@@ -66,12 +79,12 @@ app = App(Secrets)
 app.light()
 for pair in icons.values():
     for code in pair:
-        assert code in app.page.icons._glyphs, hex(code)
+        assert code in app.pages[0].icons._glyphs, hex(code)
 
 # --- No Wi-Fi: still draws, and waits before trying again
 app.step()
 app.step()
-assert WLAN.attempts == 1 and app.drawn[3] == "No Wi-Fi"
+assert WLAN.attempts == 1 and app.drawn[4] == "No Wi-Fi"
 app._uptime_ms += (WIFI_RETRY + 1) * 1000
 app.step()
 assert WLAN.attempts == 2
@@ -87,7 +100,7 @@ app.step()
 assert app.synced
 app.step()
 app.step()
-assert app.weather is None and app.drawn[3] == "No weather"
+assert app.weather is None and app.drawn[4] == "No weather"
 save(app, "test_no_weather")
 
 # --- Weather arrives
@@ -96,7 +109,7 @@ app._uptime_ms += 61000
 app.step()
 app.step()
 assert app.weather["C"] == 21.4 and app.state["offset"] == 7200
-assert app.drawn[3] is None and Web.url.startswith("https://")
+assert app.drawn[4] is None and Web.url.startswith("https://")
 app.step()
 assert store.load()["offset"] == 7200
 calls = Web.calls
@@ -123,7 +136,20 @@ app.step()
 assert store.load()["brightness"] == 10
 press("A")
 app.step()
-assert Web.calls == calls + 1
+assert app.drawn[4] == "Updating..." and Web.calls == calls + 1
+app.step()
+assert app.drawn[4] is None
+
+# --- Pages: left and right go round, pressing the joystick goes back
+for key, page in (("right", 1), ("right", 0), ("left", 1), ("press", 0),
+                  ("press", 0)):
+    press(key)
+    app.step()
+    assert app.page == app.drawn[0] == page, key
+days = app.weather["days"]
+assert [d["weekday"] for d in days] == [5, 6, 0]
+assert [d["rain"] for d in days] == [27, 85, 100]
+assert days[1]["C"] == (-1.2, 4.6)
 
 # --- Old weather turns grey, a bad key is reported
 Web.data = None
@@ -131,12 +157,12 @@ app._uptime_ms += 46 * 60 * 1000
 app.sync_time()
 app.step()
 app.step()
-assert app.drawn[2] and app.drawn[3] == "No weather"
+assert app.drawn[3] and app.drawn[4] == "No weather"
 Web.data, Web.status = {}, 403
 app._uptime_ms += 61000
 app.step()
 app.step()
-assert app.drawn[3] == "API key?"
+assert app.drawn[4] == "API key?"
 Web.status = 200
 
 # --- A damaged settings file is ignored
@@ -146,9 +172,9 @@ assert store.load() == store.DEFAULTS
 
 
 # --- Pictures for the README
-def picture(name, now, data, stale=False, status=None):
-    app.page.draw(app.lcd, now, data and weather.parse(data, icons), "C",
-                  stale, status)
+def picture(name, now, data, stale=False, status=None, page=0, units="C"):
+    app.pages[page].draw(app.lcd, now, data and weather.parse(data, icons),
+                         units, stale, status)
     save(app, name)
 
 
@@ -157,6 +183,10 @@ picture("clock_day", NOW, reply(1000, "Sunny"))
 picture("test_long", (2026, 9, 30, 20, 48, 0, 2, 0),
         reply(1276, "Moderate or heavy rain with thunder", 0, temp=-12.6),
         True, "No Wi-Fi")
+picture("forecast", NOW, reply(), page=1)
+picture("test_forecast_old", (2026, 12, 27, 0, 3, 0, 6, 361), reply(), True,
+        "No Wi-Fi", 1, "F")
+picture("test_forecast_none", None, None, status="API key?", page=1)
 picture("clock_rain", NOW, reply(1183, "Light rain", temp=6.2))
 
 
