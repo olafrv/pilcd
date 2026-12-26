@@ -43,10 +43,14 @@ You need [uv](https://docs.astral.sh/uv/) on the PC. Run commands from this fold
 | Input | Action |
 |---|---|
 | Up / down | Brightness |
+| Left / right | Change page: clock, forecast |
+| Joystick press | Back to the clock |
 | A | Refresh the weather |
 | B | Screen off; any key turns it back on |
 
-Joystick left, right and press are reserved for more pages.
+![Forecast page](docs/forecast.png)
+
+The forecast shows each day's high and low, and the chance of rain or snow.
 
 ## Good to know
 

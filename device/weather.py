@@ -1,10 +1,12 @@
-"""Current weather from https://www.weatherapi.com/"""
+"""Current weather and forecast from https://www.weatherapi.com/"""
 import json
 import time
 
 import requests
 
-URL = "https://api.weatherapi.com/v1/current.json?key={}&q={},{}"
+# hour=12 leaves out the other 23 hours of each day: 5 KB instead of 53 KB.
+URL = ("https://api.weatherapi.com/v1/forecast.json?key={}&q={},{}"
+       "&days=3&hour=12&aqi=no&alerts=no")
 QUESTION_MARK = 0x2753
 
 
@@ -23,6 +25,20 @@ def utc_offset(location):
     return (diff + 450) // 900 * 900
 
 
+def parse_day(data, icons):
+    date = tuple([int(v) for v in data["date"].split("-")])
+    day = data["day"]
+    pair = icons.get(str(day["condition"]["code"]))
+    return {
+        "date": date,
+        "weekday": time.gmtime(time.mktime(date + (12, 0, 0, 0, 0)))[6],
+        "icon": pair[0] if pair else QUESTION_MARK,
+        "C": (day["mintemp_c"], day["maxtemp_c"]),
+        "F": (day["mintemp_f"], day["maxtemp_f"]),
+        "rain": max(day["daily_chance_of_rain"], day["daily_chance_of_snow"]),
+    }
+
+
 def parse(data, icons):
     now = data["current"]
     pair = icons.get(str(now["condition"]["code"]))
@@ -33,6 +49,8 @@ def parse(data, icons):
         "C": now["temp_c"],
         "F": now["temp_f"],
         "offset": utc_offset(data["location"]),
+        "days": [parse_day(d, icons)
+                 for d in data["forecast"]["forecastday"][:3]],
     }
 
 

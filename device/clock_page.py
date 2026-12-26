@@ -7,6 +7,11 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
 ICON_COLORS = {0x2600: YELLOW, 0x1F319: YELLOW, 0x26C5: YELLOW,
                0x1F325: YELLOW, 0x2601: GREY, 0x1F32B: GREY,
                0x2744: WHITE, 0x1F328: WHITE, 0x2753: GREY}
+UPDATING = "Updating..."
+
+
+def status_color(status):
+    return BLUE if status == UPDATING else RED
 
 
 def date_text(now):
@@ -34,7 +39,8 @@ class ClockPage:
         else:
             text = "--:--"
         if status:
-            self.small.draw(lcd, status, 232 - self.small.width(status), 6, RED)
+            self.small.draw(lcd, status, 232 - self.small.width(status), 6,
+                            status_color(status))
         x = 234 - self.clock.width(text)
         self.clock.draw(lcd, text, x, 60 - self.clock.height // 2, WHITE)
 
