@@ -6,7 +6,7 @@ A small clock and weather display: a Raspberry Pi Pico 2 W with a Waveshare
 
 ![Clock page](docs/clock_day.png)
 
-> Status: working on a real Pico 2 W. The case isn't designed yet.
+> Status: working on a real Pico 2 W, with a LEGO™ case to build.
 
 ## Parts
 
@@ -14,6 +14,7 @@ A small clock and weather display: a Raspberry Pi Pico 2 W with a Waveshare
 * [Waveshare Pico-LCD-1.14](https://www.waveshare.com/wiki/Pico-LCD-1.14), the version with a joystick
 * A micro-USB cable that carries data, and 2.4 GHz Wi-Fi
 * A free [WeatherAPI](https://www.weatherapi.com/) key
+* LEGO™ parts for the [case](#case) (59 pieces)
 
 ## Setup
 
@@ -68,6 +69,22 @@ pick a value, and press again to finish. Left and right leave the page.
   brightness.
 * Settings are saved on the Pico after 5 seconds and survive a power cut.
   `UNITS` in `secrets.py` only counts until settings are first saved.
+
+## Case
+
+* [pilcd.io](docs/bricks/pilcd.io): BrickLink Studio 3D design file (download)
+* [pilcd.pdf](docs/bricks/pilcd.pdf): assembly manual (step-by-step instructions)
+
+Assembly process animation:
+
+![Assembly animation](docs/bricks/pilcd.gif)
+
+Final result (rendered):
+
+![Final result](docs/bricks/pilcd.png)
+
+The case was designed in
+[BrickLink Studio](https://www.bricklink.com/v3/studio/download.page) 2.0.
 
 ## Good to know
 
