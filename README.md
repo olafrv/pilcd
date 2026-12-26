@@ -4,7 +4,7 @@ A small clock and weather display: a Raspberry Pi Pico 2 W with a Waveshare
 1.14" LCD, written in MicroPython. It is the successor of
 [pipaper](https://github.com/olafrv/pipaper), which uses an e-paper screen.
 
-![Clock page](docs/clock_day.png)
+![pilcd in its LEGO case](docs/pilcd.png)
 
 > Status: working on a real Pico 2 W, with a LEGO™ case to build.
 
@@ -48,6 +48,8 @@ You need [uv](https://docs.astral.sh/uv/) on the PC. Run commands from this fold
 | Joystick press | Back to the clock |
 | A | Refresh the weather |
 | B | Screen off; any key turns it back on |
+
+![Clock page](docs/clock_day.png)
 
 ![Forecast page](docs/forecast.png)
 
