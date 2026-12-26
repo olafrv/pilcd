@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run.mjs" },
+  "dependencies": {
+    "@micropython/micropython-webassembly-pyscript": "1.29.0-6"
+  }
+}

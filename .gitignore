@@ -1,0 +1,8 @@
+# Wi-Fi password and API key: never commit
+secrets.py
+state.json
+__pycache__/
+.venv/
+*.uf2
+node_modules/
+docs/test_*.png
