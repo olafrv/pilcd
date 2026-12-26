@@ -43,7 +43,7 @@ You need [uv](https://docs.astral.sh/uv/) on the PC. Run commands from this fold
 | Input | Action |
 |---|---|
 | Up / down | Brightness |
-| Left / right | Change page: clock, forecast, details |
+| Left / right | Change page: clock, forecast, details, settings |
 | Joystick press | Back to the clock |
 | A | Refresh the weather |
 | B | Screen off; any key turns it back on |
@@ -53,6 +53,21 @@ You need [uv](https://docs.astral.sh/uv/) on the PC. Run commands from this fold
 The forecast shows each day's high and low, and the chance of rain or snow.
 
 ![Details page](docs/details.png)
+
+### Settings page
+
+![Settings page](docs/settings.png)
+
+Up and down choose a row. Press the joystick to change it, use up and down to
+pick a value, and press again to finish. Left and right leave the page.
+
+* **At night** sets the brightness between "Night starts" and "Night ends":
+  no change, screen off, or 10% to 100%.
+* With the screen off at night, any key lights it dimly for 30 seconds.
+* During dimmed night hours, up and down on the other pages change the night
+  brightness.
+* Settings are saved on the Pico after 5 seconds and survive a power cut.
+  `UNITS` in `secrets.py` only counts until settings are first saved.
 
 ## Good to know
 

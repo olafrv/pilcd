@@ -61,6 +61,10 @@ class WLAN:
     def active(self, on):
         pass
 
+    def status(self, what):
+        assert what == "rssi" and WLAN.connected
+        return -50
+
     def isconnected(self):
         return WLAN.connected
 
