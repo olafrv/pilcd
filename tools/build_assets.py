@@ -89,5 +89,6 @@ if __name__ == "__main__":
     ascii_chars = "".join(map(chr, range(32, 127))) + "°"
     build_font("clock.bin", 56, "0123456789:-")
     build_font("medium.bin", 26, "0123456789-°CF")
+    build_font("value.bin", 22, "0123456789-:.°% /CFhikmnp")
     build_font("small.bin", 16, ascii_chars)
     build_icons()

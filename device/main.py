@@ -9,6 +9,7 @@ import ntptime
 import store
 import weather
 from clock_page import UPDATING, ClockPage
+from details_page import DetailsPage
 from forecast_page import ForecastPage
 from inputs import Inputs
 from lcd import LCD
@@ -28,7 +29,8 @@ class App:
         self.state = store.load()
         self.lcd = LCD()
         clock = ClockPage()
-        self.pages = (clock, ForecastPage(clock.small, clock.icons))
+        self.pages = (clock, ForecastPage(clock.small, clock.icons),
+                      DetailsPage(clock.small))
         self.page = 0
         self.inputs = Inputs()
         self.icons = weather.load_icons()

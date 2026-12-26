@@ -25,6 +25,30 @@ def utc_offset(location):
     return (diff + 450) // 900 * 900
 
 
+def clock_24h(text):
+    """"08:05 PM" -> "20:05". Near the poles there may be no sunrise."""
+    try:
+        clock, half = text.split(" ")
+        hour, minute = [int(v) for v in clock.split(":")]
+    except ValueError:
+        return "--:--"
+    return "{:02d}:{:02d}".format(hour % 12 + (12 if half == "PM" else 0),
+                                  minute)
+
+
+def parse_details(now, today):
+    return {
+        "feels": {"C": now["feelslike_c"], "F": now["feelslike_f"]},
+        "humidity": now["humidity"],
+        "wind": {"C": now["wind_kph"], "F": now["wind_mph"]},
+        "wind_dir": now["wind_dir"],
+        "rain": {"C": today["day"]["totalprecip_mm"],
+                 "F": today["day"]["totalprecip_in"]},
+        "sunrise": clock_24h(today["astro"]["sunrise"]),
+        "sunset": clock_24h(today["astro"]["sunset"]),
+    }
+
+
 def parse_day(data, icons):
     date = tuple([int(v) for v in data["date"].split("-")])
     day = data["day"]
@@ -41,6 +65,7 @@ def parse_day(data, icons):
 
 def parse(data, icons):
     now = data["current"]
+    days = data["forecast"]["forecastday"][:3]
     pair = icons.get(str(now["condition"]["code"]))
     is_day = bool(now["is_day"])
     return {
@@ -49,8 +74,8 @@ def parse(data, icons):
         "C": now["temp_c"],
         "F": now["temp_f"],
         "offset": utc_offset(data["location"]),
-        "days": [parse_day(d, icons)
-                 for d in data["forecast"]["forecastday"][:3]],
+        "days": [parse_day(d, icons) for d in days],
+        "details": parse_details(now, days[0]),
     }
 
 
